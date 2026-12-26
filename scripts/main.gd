@@ -14,6 +14,8 @@ var ui_layer: CanvasLayer
 var speed_label: Label
 var graphics_mode := 1
 var _last_network_send := 0.0
+var traffic_nodes: Array[Node3D] = []
+var _world_clock := 0.0
 
 func _ready() -> void:
 	_build_world()
@@ -26,6 +28,13 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 
 func _process(delta: float) -> void:
+	_world_clock += delta
+	for traffic in traffic_nodes:
+		traffic.position.z += float(traffic.get_meta("traffic_speed")) * float(traffic.get_meta("direction")) * delta
+		if traffic.position.z > 110.0:
+			traffic.position.z = -110.0
+		elif traffic.position.z < -110.0:
+			traffic.position.z = 110.0
 	if local_vehicle:
 		speed_label.text = "%d km/sa" % int(local_vehicle.velocity.length() * 3.6)
 	if multiplayer.has_multiplayer_peer() and local_vehicle:
@@ -47,27 +56,117 @@ func _build_world() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.76, 0.82)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 0.85
 	world_env.environment = env
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -28, 0)
-	sun.light_energy = 1.1
+	sun.rotation_degrees = Vector3(-48, -28, 0)
+	sun.light_energy = 1.15
 	add_child(sun)
 
-	_make_box("Ground", Vector3(0, -0.35, 0), Vector3(90, 0.5, 90), Color(0.24, 0.42, 0.25))
-	_make_box("Main road", Vector3(0, -0.08, 0), Vector3(12, 0.12, 90), Color(0.16, 0.17, 0.19))
-	for z in range(-40, 45, 8):
-		_make_box("Road marking", Vector3(0, 0.0, z), Vector3(0.22, 0.025, 3.2), Color(0.92, 0.88, 0.66))
+	_make_visual_box("City ground", Vector3(0, -0.55, 0), Vector3(100, 0.5, 210), Color(0.28, 0.39, 0.27))
+	_make_visual_box("Asphalt road", Vector3(0, -0.18, 0), Vector3(13.5, 0.18, 210), Color(0.105, 0.115, 0.13))
+	_make_visual_box("Left sidewalk", Vector3(-8.2, -0.02, 0), Vector3(2.8, 0.34, 210), Color(0.48, 0.48, 0.45))
+	_make_visual_box("Right sidewalk", Vector3(8.2, -0.02, 0), Vector3(2.8, 0.34, 210), Color(0.48, 0.48, 0.45))
+	_make_visual_box("Left curb", Vector3(-6.85, 0.12, 0), Vector3(0.18, 0.28, 210), Color(0.72, 0.70, 0.64))
+	_make_visual_box("Right curb", Vector3(6.85, 0.12, 0), Vector3(0.18, 0.28, 210), Color(0.72, 0.70, 0.64))
+
+	for z in range(-96, 105, 12):
+		_make_visual_box("Lane divider", Vector3(0, -0.075, z), Vector3(0.16, 0.025, 5.2), Color(0.95, 0.88, 0.58))
+		_make_visual_box("Edge line left", Vector3(-6.25, -0.07, z), Vector3(0.10, 0.025, 8.0), Color(0.86, 0.86, 0.82))
+		_make_visual_box("Edge line right", Vector3(6.25, -0.07, z), Vector3(0.10, 0.025, 8.0), Color(0.86, 0.86, 0.82))
+
 	for side in [-1, 1]:
-		_make_box("Sidewalk", Vector3(side * 7.2, -0.02, 0), Vector3(2.2, 0.22, 90), Color(0.48, 0.48, 0.46))
-		for i in range(8):
-			var z := -34.0 + float(i) * 10.0
-			var h := 5.0 + float((i * 7) % 5)
-			var w := 5.0 + float((i * 3) % 4)
-			_make_box("City building", Vector3(side * (13.0 + w * 0.5), h * 0.5 - 0.1, z), Vector3(w, h, 6.0), Color(0.53 + 0.03 * float(i % 3), 0.52, 0.48))
-	_make_box("Distant block", Vector3(0, 2, -48), Vector3(70, 5, 2), Color(0.45, 0.49, 0.52))
+		for i in range(15):
+			var z := -88.0 + float(i) * 12.0
+			var height := 7.0 + float((i * 7) % 5)
+			var width := 6.0 + float((i * 3) % 4)
+			var depth := 7.0 + float((i * 5) % 4)
+			var x := side * (13.0 + width * 0.5)
+			var facade := [Color(0.68,0.62,0.52), Color(0.72,0.70,0.62), Color(0.58,0.62,0.64), Color(0.78,0.72,0.62)][i % 4]
+			_make_visual_box("Apartment block", Vector3(x, height * 0.5 - 0.1, z), Vector3(width, height, depth), facade)
+			_make_visual_box("Roof parapet", Vector3(x, height + 0.05, z), Vector3(width + 0.15, 0.22, depth + 0.15), Color(0.42,0.43,0.42))
+			for floor in range(1, int(height / 2.2)):
+				for window_index in range(2):
+					var wx := x + (float(window_index) - 0.5) * (width * 0.48)
+					_make_visual_box("Window", Vector3(wx, float(floor) * 2.0 + 0.8, z + depth * 0.5 + 0.025), Vector3(1.15, 1.05, 0.06), Color(0.20,0.34,0.43))
+			_make_visual_box("Shopfront", Vector3(x, 0.95, z + depth * 0.5 + 0.05), Vector3(width * 0.72, 1.45, 0.08), Color(0.20,0.27,0.30))
+
+		for i in range(12):
+			var z := -82.0 + float(i) * 15.0 + float(side) * 2.0
+			_make_tree(Vector3(side * 9.1, 0.0, z))
+		for i in range(9):
+			var z := -78.0 + float(i) * 22.0
+			_make_streetlight(Vector3(side * 6.7, 0.0, z))
+
+	_make_bus_stop(Vector3(-9.4, 0.0, 18.0))
+	_make_bus_stop(Vector3(9.4, 0.0, -42.0))
+	_make_visual_box("Distant skyline", Vector3(0, 5, -112), Vector3(95, 10, 3), Color(0.48,0.53,0.57))
+	_spawn_traffic()
+
+func _make_visual_box(node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	visual.mesh = mesh
+	visual.position = at
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.88
+	visual.material_override = material
+	add_child(visual)
+	return visual
+
+func _make_tree(at: Vector3) -> void:
+	_make_visual_box("Tree trunk", at + Vector3(0, 1.0, 0), Vector3(0.38, 2.0, 0.38), Color(0.30,0.20,0.12))
+	var crown := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.25
+	mesh.height = 2.5
+	crown.mesh = mesh
+	crown.position = at + Vector3(0, 2.8, 0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.16, 0.36, 0.19)
+	crown.material_override = mat
+	add_child(crown)
+
+func _make_streetlight(at: Vector3) -> void:
+	_make_visual_box("Lamp post", at + Vector3(0, 2.5, 0), Vector3(0.12, 5.0, 0.12), Color(0.18,0.19,0.20))
+	_make_visual_box("Lamp arm", at + Vector3(-0.42, 4.9, 0), Vector3(0.9, 0.10, 0.10), Color(0.18,0.19,0.20))
+	_make_visual_box("Lamp head", at + Vector3(-0.82, 4.82, 0), Vector3(0.55, 0.16, 0.30), Color(0.93,0.83,0.55))
+
+func _make_bus_stop(at: Vector3) -> void:
+	_make_visual_box("Bus stop base", at + Vector3(0, 0.08, 0), Vector3(2.8, 0.16, 1.3), Color(0.36,0.37,0.36))
+	_make_visual_box("Bus stop roof", at + Vector3(0, 2.25, 0), Vector3(3.0, 0.16, 1.5), Color(0.12,0.25,0.34))
+	for x in [-1.3, 1.3]:
+		_make_visual_box("Bus stop support", at + Vector3(x, 1.15, 0), Vector3(0.10, 2.2, 0.10), Color(0.18,0.20,0.22))
+	_make_visual_box("Bus stop glass", at + Vector3(0, 1.15, -0.55), Vector3(2.5, 1.9, 0.06), Color(0.36,0.56,0.62))
+
+func _spawn_traffic() -> void:
+	for i in range(6):
+		var traffic := Node3D.new()
+		traffic.name = "TrafficVehicle_%d" % i
+		traffic.position = Vector3(-3.2 if i % 2 == 0 else 3.2, 0.0, -70.0 + float(i) * 24.0)
+		add_child(traffic)
+		var paint := [Color(0.78,0.18,0.13), Color(0.16,0.32,0.68), Color(0.82,0.82,0.78)][i % 3]
+		_make_vehicle_box(traffic, Vector3(0,0.72,0), Vector3(1.75,1.35,3.1), paint)
+		_make_vehicle_box(traffic, Vector3(0,1.48,0.18), Vector3(1.55,0.65,1.55), Color(0.20,0.36,0.43))
+		traffic.set_meta("traffic_speed", 5.0 + float(i % 3) * 1.5)
+		traffic.set_meta("direction", -1.0 if i % 2 == 0 else 1.0)
+		traffic_nodes.append(traffic)
+
+func _make_vehicle_box(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.position = at
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	visual.material_override = material
+	parent.add_child(visual)
 
 func _make_box(node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> void:
 	var body := StaticBody3D.new()
@@ -101,8 +200,8 @@ func _add_camera(target: Node3D) -> void:
 	pivot.position = Vector3(0, 2.2, 0)
 	target.add_child(pivot)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 4.0, 9.5)
-	camera.rotation_degrees = Vector3(-12, 0, 0)
+	camera.position = Vector3(0, 3.4, 7.8)
+	camera.rotation_degrees = Vector3(-27, 0, 0)
 	camera.current = true
 	camera.fov = 68
 	pivot.add_child(camera)

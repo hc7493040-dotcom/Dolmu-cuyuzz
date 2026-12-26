@@ -102,7 +102,7 @@ func _add_camera(target: Node3D) -> void:
 	target.add_child(pivot)
 	var camera := Camera3D.new()
 	camera.position = Vector3(0, 4.0, 9.5)
-	camera.rotation_degrees = Vector3(-16, 180, 0)
+	camera.rotation_degrees = Vector3(-12, 0, 0)
 	camera.current = true
 	camera.fov = 68
 	pivot.add_child(camera)

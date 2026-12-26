@@ -22,3 +22,8 @@ The GitHub Actions workflow builds a debug APK and uploads it as an artifact. Th
 ## Important
 
 The project uses original placeholder geometry and sounds. Do not add copyrighted game assets, music, or recordings unless the project owner has permission or a suitable licence.
+
+
+## Current implementation update
+
+The current development branch now includes a larger procedural city block, sidewalks, apartment facades, trees, streetlights, bus stops, moving ambient traffic, an improved minibus body, a closer chase camera, and automatic day/night plus periodic rain effects. These are original placeholder assets, not a one-to-one recreation of the reference game. LAN multiplayer, traffic interactions, missions, phone apps, saving, and reference-map fidelity still require implementation and device testing.

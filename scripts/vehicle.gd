@@ -35,27 +35,52 @@ func _physics_process(delta: float) -> void:
 func _build_vehicle() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
-	_add_box(Vector3(0, 0.85, 0), Vector3(1.8, 1.5, 3.6), Color(0.88, 0.78, 0.2))
-	_add_box(Vector3(0, 1.75, 0.15), Vector3(1.65, 0.85, 1.9), Color(0.22, 0.48, 0.62))
-	for x in [-0.94, 0.94]:
-		for z in [-1.15, 1.15]:
+
+	# Original minibus bodywork: lower body, raised passenger cabin and front windscreen.
+	_add_box(Vector3(0, 0.88, 0), Vector3(1.92, 1.45, 3.85), Color(0.88, 0.76, 0.16))
+	_add_box(Vector3(0, 1.78, 0.22), Vector3(1.78, 0.82, 2.25), Color(0.18, 0.34, 0.40))
+	_add_box(Vector3(0, 1.82, -0.92), Vector3(1.72, 0.72, 0.08), Color(0.12, 0.24, 0.30))
+	_add_box(Vector3(0, 1.82, 1.35), Vector3(1.72, 0.72, 0.08), Color(0.12, 0.24, 0.30))
+
+	# Side windows and sliding passenger door.
+	for side in [-1.0, 1.0]:
+		for z in [-0.42, 0.38, 1.02]:
+			_add_box(Vector3(side * 0.91, 1.82, z), Vector3(0.045, 0.58, 0.62), Color(0.20, 0.43, 0.52))
+		_add_box(Vector3(side * 0.975, 0.92, 0.88), Vector3(0.035, 1.25, 0.82), Color(0.72, 0.61, 0.12))
+		_add_box(Vector3(side * 0.99, 1.02, 0.88), Vector3(0.045, 0.12, 0.42), Color(0.18, 0.20, 0.20))
+
+	# Front bumper, grille, headlights and rear lamps.
+	_add_box(Vector3(0, 0.48, -1.96), Vector3(1.86, 0.22, 0.12), Color(0.16, 0.17, 0.18))
+	_add_box(Vector3(0, 0.91, -1.98), Vector3(0.72, 0.28, 0.055), Color(0.10, 0.12, 0.13))
+	for x in [-0.68, 0.68]:
+		_add_box(Vector3(x, 1.02, -1.99), Vector3(0.34, 0.24, 0.07), Color(0.96, 0.91, 0.70))
+		_add_box(Vector3(x, 0.68, 1.96), Vector3(0.25, 0.32, 0.07), Color(0.72, 0.08, 0.06))
+	_add_box(Vector3(0, 1.45, -1.91), Vector3(0.78, 0.25, 0.07), Color(0.92, 0.91, 0.84))
+
+	# Wheels and dark wheel arches.
+	for x in [-0.98, 0.98]:
+		for z in [-1.22, 1.22]:
 			var wheel := MeshInstance3D.new()
 			var mesh := CylinderMesh.new()
-			mesh.top_radius = 0.34
-			mesh.bottom_radius = 0.34
-			mesh.height = 0.2
+			mesh.top_radius = 0.36
+			mesh.bottom_radius = 0.36
+			mesh.height = 0.24
 			wheel.mesh = mesh
 			wheel.position = Vector3(x, 0.38, z)
 			wheel.rotation_degrees.z = 90
 			var material := StandardMaterial3D.new()
-			material.albedo_color = Color(0.06, 0.06, 0.07)
+			material.albedo_color = Color(0.045, 0.05, 0.055)
 			wheel.material_override = material
 			_visual.add_child(wheel)
+
+	# Front route board.
+	_add_box(Vector3(0, 2.20, -1.18), Vector3(0.85, 0.20, 0.08), Color(0.96, 0.82, 0.18))
+
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(1.8, 1.8, 3.6)
+	box.size = Vector3(1.92, 1.9, 3.85)
 	shape.shape = box
-	shape.position.y = 0.9
+	shape.position.y = 0.95
 	add_child(shape)
 
 func _add_box(at: Vector3, dimensions: Vector3, tint: Color) -> void:

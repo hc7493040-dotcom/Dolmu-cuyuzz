@@ -13,36 +13,32 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
-      - name: Install Android export prerequisites
+      - name: Prepare Godot CI image configuration
         run: |
+          mkdir -p "$HOME/.config" "$HOME/.local/share/godot/export_templates"
+          if [ -d /root/.config/godot ]; then
+            mkdir -p "$HOME/.config/godot"
+            cp -a /root/.config/godot/. "$HOME/.config/godot/"
+          fi
+          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
+            mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+            cp -a /root/.local/share/godot/export_templates/4.3.stable/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          fi
           apt-get update
-          apt-get install -y openjdk-17-jdk-headless unzip wget
-          echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=/root/android-sdk" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=/root/android-sdk" >> "$GITHUB_ENV"
-          keytool -genkeypair -noprompt -keystore /tmp/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-
-      - name: Install matching Godot 4.3 export templates
-        run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-          mkdir -p /tmp/godot-templates
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/godot-templates/export_templates.tpz
-          unzip -q /tmp/godot-templates/export_templates.tpz -d /tmp/godot-templates/unpacked
-          cp -a /tmp/godot-templates/unpacked/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
-
-      - name: Configure Godot Android SDK paths
-        run: |
-          test -d /root/android-sdk/platform-tools
-          test -d /root/android-sdk/build-tools
-          mkdir -p "$HOME/.config/godot"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<'EOF'
-          [gd_resource type="EditorSettings" format=3]
-          [resource]
-          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
-          export/android/android_sdk_path = "/root/android-sdk"
-          EOF
-          godot --headless --editor --path . --quit
+          apt-get install -y openjdk-17-jdk-headless
+          SETTINGS="$HOME/.config/godot/editor_settings-4.3.tres"
+          touch "$SETTINGS"
+          if ! grep -q 'export/android/java_sdk_path' "$SETTINGS"; then
+            printf '\nexport/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\n' >> "$SETTINGS"
+          fi
+          echo "Godot settings file:"
+          cat "$SETTINGS"
+          echo "Android SDK contents:"
+          find /root -maxdepth 4 -type f -name adb 2>/dev/null | head -5
+          grep -R 'export/android/android_sdk_path' "$HOME/.config/godot" || true
 
       - name: Validate project
         run: godot --headless --path . --editor --quit
@@ -50,7 +46,16 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/DolmusCuyuz-debug.apk
+          keytool -genkeypair -noprompt -keystore /tmp/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p .godot
+          cat > .godot/export_credentials.cfg <<'EOF'
+          [preset.0]
+          [preset.0.options]
+          keystore/debug="/tmp/debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
+          EOF
+          godot --headless --verbose --path . --export-debug "Android" build/DolmusCuyuz-debug.apk
           test -s build/DolmusCuyuz-debug.apk
 
       - name: Upload APK

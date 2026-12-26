@@ -47,6 +47,16 @@ jobs:
       - name: Validate project
         run: godot --headless --path . --editor --quit
 
+      - name: Runtime smoke test
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 20s godot --headless --path . --quit-after 8 2>&1 | tee /tmp/godot-runtime.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-runtime.log; then
+            echo "Runtime errors detected"
+            exit 1
+          fi
+
       - name: Export Android APK
         run: |
           mkdir -p build

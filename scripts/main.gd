@@ -96,13 +96,13 @@ func _build_world() -> void:
 			var height := 7.0 + float((i * 7) % 5)
 			var width := 6.0 + float((i * 3) % 4)
 			var depth := 7.0 + float((i * 5) % 4)
-			var x := side * (13.0 + width * 0.5)
-			var facade := [Color(0.68,0.62,0.52), Color(0.72,0.70,0.62), Color(0.58,0.62,0.64), Color(0.78,0.72,0.62)][i % 4]
+			var x: float = float(side) * (13.0 + width * 0.5)
+			var facade: Color = [Color(0.68,0.62,0.52), Color(0.72,0.70,0.62), Color(0.58,0.62,0.64), Color(0.78,0.72,0.62)][i % 4]
 			_make_visual_box("Apartment block", Vector3(x, height * 0.5 - 0.1, z), Vector3(width, height, depth), facade)
 			_make_visual_box("Roof parapet", Vector3(x, height + 0.05, z), Vector3(width + 0.15, 0.22, depth + 0.15), Color(0.42,0.43,0.42))
 			for floor in range(1, int(height / 2.2)):
 				for window_index in range(2):
-					var wx := x + (float(window_index) - 0.5) * (width * 0.48)
+					var wx: float = x + (float(window_index) - 0.5) * (width * 0.48)
 					_make_visual_box("Window", Vector3(wx, float(floor) * 2.0 + 0.8, z + depth * 0.5 + 0.025), Vector3(1.15, 1.05, 0.06), Color(0.20,0.34,0.43))
 			_make_visual_box("Shopfront", Vector3(x, 0.95, z + depth * 0.5 + 0.05), Vector3(width * 0.72, 1.45, 0.08), Color(0.20,0.27,0.30))
 
@@ -188,7 +188,7 @@ func _spawn_traffic() -> void:
 		traffic.name = "TrafficVehicle_%d" % i
 		traffic.position = Vector3(-3.2 if i % 2 == 0 else 3.2, 0.0, -70.0 + float(i) * 24.0)
 		add_child(traffic)
-		var paint := [Color(0.78,0.18,0.13), Color(0.16,0.32,0.68), Color(0.82,0.82,0.78)][i % 3]
+		var paint: Color = [Color(0.78,0.18,0.13), Color(0.16,0.32,0.68), Color(0.82,0.82,0.78)][i % 3]
 		_make_vehicle_box(traffic, Vector3(0,0.72,0), Vector3(1.75,1.35,3.1), paint)
 		_make_vehicle_box(traffic, Vector3(0,1.48,0.18), Vector3(1.55,0.65,1.55), Color(0.20,0.36,0.43))
 		traffic.set_meta("traffic_speed", 5.0 + float(i % 3) * 1.5)

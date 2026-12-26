@@ -16,6 +16,9 @@ var graphics_mode := 1
 var _last_network_send := 0.0
 var traffic_nodes: Array[Node3D] = []
 var _world_clock := 0.0
+var sun_light: DirectionalLight3D
+var world_environment: WorldEnvironment
+var rain_particles: CPUParticles3D
 
 func _ready() -> void:
 	_build_world()
@@ -29,6 +32,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_world_clock += delta
+	_update_world_cycle()
+	if local_vehicle and rain_particles:
+		rain_particles.global_position = local_vehicle.global_position + Vector3(0, 8, 0)
 	for traffic in traffic_nodes:
 		traffic.position.z += float(traffic.get_meta("traffic_speed")) * float(traffic.get_meta("direction")) * delta
 		if traffic.position.z > 110.0:
@@ -51,7 +57,8 @@ func _process(delta: float) -> void:
 				rpc_id(1, "_submit_vehicle_state", state)
 
 func _build_world() -> void:
-	var world_env := WorldEnvironment.new()
+	world_environment = WorldEnvironment.new()
+	var world_env := world_environment
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -61,6 +68,7 @@ func _build_world() -> void:
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
+	sun_light = sun
 	sun.rotation_degrees = Vector3(-48, -28, 0)
 	sun.light_energy = 1.15
 	add_child(sun)
@@ -104,6 +112,31 @@ func _build_world() -> void:
 	_make_bus_stop(Vector3(9.4, 0.0, -42.0))
 	_make_visual_box("Distant skyline", Vector3(0, 5, -112), Vector3(95, 10, 3), Color(0.48,0.53,0.57))
 	_spawn_traffic()
+	_create_weather_effects()
+
+func _create_weather_effects() -> void:
+	rain_particles = CPUParticles3D.new()
+	rain_particles.name = "Rain"
+	rain_particles.amount = 220
+	rain_particles.lifetime = 1.35
+	rain_particles.emitting = false
+	rain_particles.direction = Vector3(0, -1, 0)
+	rain_particles.spread = 5.0
+	rain_particles.initial_velocity_min = 15.0
+	rain_particles.initial_velocity_max = 21.0
+	rain_particles.gravity = Vector3(0, -2.0, 0)
+	rain_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain_particles.emission_box_extents = Vector3(12, 8, 18)
+	var rain_mesh := QuadMesh.new()
+	rain_mesh.size = Vector2(0.025, 0.55)
+	var rain_material := StandardMaterial3D.new()
+	rain_material.albedo_color = Color(0.72, 0.82, 0.92, 0.55)
+	rain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rain_mesh.material = rain_material
+	rain_particles.draw_pass_1 = rain_mesh
+	rain_particles.position = Vector3(0, 8, 12)
+	add_child(rain_particles)
 
 func _make_visual_box(node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
@@ -167,6 +200,16 @@ func _make_vehicle_box(parent: Node3D, at: Vector3, dimensions: Vector3, tint: C
 	material.albedo_color = tint
 	visual.material_override = material
 	parent.add_child(visual)
+
+func _update_world_cycle() -> void:
+	if sun_light:
+		var day_phase := fposmod(_world_clock / 180.0, 1.0)
+		var sun_angle := day_phase * TAU - PI * 0.5
+		sun_light.rotation_degrees = Vector3(-sin(sun_angle) * 55.0 - 15.0, -28.0, 0.0)
+		sun_light.light_energy = 0.18 + maxf(0.0, sin(sun_angle)) * 1.05
+	if rain_particles:
+		var weather_phase := int(_world_clock / 75.0) % 3
+		rain_particles.emitting = weather_phase == 1
 
 func _make_box(node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> void:
 	var body := StaticBody3D.new()

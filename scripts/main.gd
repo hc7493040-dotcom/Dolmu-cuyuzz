@@ -19,8 +19,10 @@ var _world_clock := 0.0
 var sun_light: DirectionalLight3D
 var world_environment: WorldEnvironment
 var rain_particles: CPUParticles3D
+var game_camera: Camera3D
 
 func _ready() -> void:
+	_setup_camera()
 	_build_world()
 	_build_ui()
 	_spawn_local_vehicle()
@@ -35,6 +37,9 @@ func _process(delta: float) -> void:
 	_update_world_cycle()
 	if local_vehicle and rain_particles:
 		rain_particles.global_position = local_vehicle.global_position + Vector3(0, 8, 0)
+	if local_vehicle and game_camera:
+		game_camera.global_position = local_vehicle.global_position + Vector3(0, 5.0, 10.5)
+		game_camera.look_at(local_vehicle.global_position + Vector3(0, 1.0, -7.0), Vector3.UP)
 	for traffic in traffic_nodes:
 		traffic.position.z += float(traffic.get_meta("traffic_speed")) * float(traffic.get_meta("direction")) * delta
 		if traffic.position.z > 110.0:
@@ -236,18 +241,15 @@ func _spawn_local_vehicle() -> void:
 	local_vehicle.set_script(VEHICLE_SCRIPT)
 	local_vehicle.position = Vector3(0, -0.05, 12)
 	add_child(local_vehicle)
-	_add_camera(local_vehicle)
-
-func _add_camera(target: Node3D) -> void:
-	var pivot := Node3D.new()
-	pivot.position = Vector3(0, 2.2, 0)
-	target.add_child(pivot)
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 3.4, 7.8)
-	camera.rotation_degrees = Vector3(-27, 0, 0)
-	camera.current = true
-	camera.fov = 68
-	pivot.add_child(camera)
+ 
+func _setup_camera() -> void:
+	game_camera = Camera3D.new()
+	game_camera.name = "GameplayCamera"
+	game_camera.position = Vector3(0, 7.0, 22.0)
+	game_camera.fov = 68.0
+	game_camera.current = true
+	add_child(game_camera)
+	game_camera.look_at(Vector3(0, 0, 0), Vector3.UP)
 
 func _build_ui() -> void:
 	ui_layer = CanvasLayer.new()

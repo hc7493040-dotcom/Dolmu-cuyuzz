@@ -191,7 +191,7 @@ func _spawn_local_vehicle() -> void:
 	local_vehicle = CharacterBody3D.new()
 	local_vehicle.name = "LocalDolmus"
 	local_vehicle.set_script(VEHICLE_SCRIPT)
-	local_vehicle.position = Vector3(0, 0.7, 12)
+	local_vehicle.position = Vector3(0, -0.05, 12)
 	add_child(local_vehicle)
 	_add_camera(local_vehicle)
 
